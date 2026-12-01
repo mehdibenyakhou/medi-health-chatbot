@@ -1,4 +1,4 @@
-"""Midi: web server.
+"""Midi Medical Chatbot: web server.
 
 Run:  python app.py   then open http://127.0.0.1:5000
 """

@@ -1,6 +1,6 @@
-# Midi
+# Midi Medical Chatbot
 
-Midi is a symptom-check chatbot. You tell Midi how you feel, answer a few yes-or-no questions, and Midi shows which conditions match best, how serious it looks, and what to do next.
+Midi Medical Chatbot (Midi for short) is a symptom-check chatbot. You tell Midi how you feel, answer a few yes-or-no questions, and Midi shows which conditions match best, how serious it looks, and what to do next.
 
 **Owner and maintainer:** benyakhou22. Midi's design, engine, features and roadmap are mine.
 
@@ -43,7 +43,7 @@ The API is stateless. The browser sends all answers each time:
 | `POST /api/next` | Current ranking, severity, urgent symptoms and the next question |
 | `POST /api/result` | Final result with descriptions and steps to take |
 
-## Run Midi
+## Run Midi Medical Chatbot
 
 Requires Python 3.10 or newer.
 
@@ -56,8 +56,18 @@ Then open http://127.0.0.1:5000.
 
 ## Run the tests
 
+Engine tests:
+
 ```bash
-python -m unittest tests/test_engine.py -v
+python -m unittest tests.test_engine -v
+```
+
+Browser tests with Playwright (they start Midi themselves and drive a real Chromium):
+
+```bash
+pip install playwright
+python -m playwright install chromium
+python -m unittest tests.test_e2e -v
 ```
 
 ## Project layout
@@ -67,7 +77,7 @@ app.py              Web server and API
 engine.py           Midi's engine (Bayesian interview)
 templates/          The page
 static/             Styles and browser code
-tests/              Engine tests
+tests/              Engine and browser tests
 Data/, MasterData/  Symptom and condition data
 legacy/chat_bot.py  The original terminal bot (needs pyttsx3), kept for reference
 ```

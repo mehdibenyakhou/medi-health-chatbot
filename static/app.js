@@ -398,7 +398,7 @@
     actions.append(save, again);
     card.append(actions);
 
-    const printed = el("p", "print-only", `Midi report for ${state.name}, ${new Date().toLocaleString()}. This is an estimate, not a diagnosis.`);
+    const printed = el("p", "print-only", `Midi Medical Chatbot report for ${state.name}, ${new Date().toLocaleString()}. This is an estimate, not a diagnosis.`);
     card.append(printed);
     return card;
   }
@@ -416,7 +416,7 @@
     setThermometer(0);
     setStep("name", "Type your name");
     busy();
-    await botSays("Hi, I'm Midi. I'll ask about your symptoms, then suggest what it might be and what to do.");
+    await botSays("Hi, I'm Midi, your medical chatbot. I'll ask about your symptoms, then suggest what it might be and what to do.");
     await botSays("First, what's your name?");
     setStep("name", "Type your name");
   }
