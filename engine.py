@@ -1,4 +1,4 @@
-"""Midi's diagnosis engine.
+"""Midi Medical Chatbot: diagnosis engine.
 
 How it works
 ------------

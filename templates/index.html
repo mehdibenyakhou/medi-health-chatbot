@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Midi</title>
+  <title>Midi Medical Chatbot</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c4122f' d='M9 2h6v7h7v6h-7v7H9v-7H2V9h7z'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +16,7 @@
   <header class="top">
     <div class="brand">
       <svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>
-      <span>Midi</span>
+      <span>Midi Medical Chatbot</span>
     </div>
     <button class="restart" id="restart" type="button">Start over</button>
   </header>
@@ -25,7 +25,7 @@
   <section class="welcome" id="welcome" aria-labelledby="welcome-title">
     <div class="welcome-copy">
       <h1 id="welcome-title">How are you feeling today?</h1>
-      <p class="lede">I'm Midi. Tell me your symptoms, answer a few yes-or-no questions, and I'll show what it might be and what to do next. It takes about two minutes.</p>
+      <p class="lede">I'm Midi, your medical chatbot. Tell me your symptoms, answer a few yes-or-no questions, and I'll show what it might be and what to do next. It takes about two minutes.</p>
       <button class="start" id="start" type="button" autofocus>Start check</button>
       <p class="fine">Covers {{ symptom_count }} symptoms and {{ condition_count }} conditions. Midi gives an estimate, not a diagnosis.</p>
 
@@ -49,7 +49,7 @@
 
   <main class="desk" id="desk" hidden>
     <!-- Conversation -->
-    <section class="sheet" aria-label="Conversation with Midi">
+    <section class="sheet" aria-label="Conversation with Midi Medical Chatbot">
       <ol class="steps" id="steps" aria-label="Progress">
         <li data-step="name"><b>1</b>Your name</li>
         <li data-step="symptoms"><b>2</b>Symptoms</li>
