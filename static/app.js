@@ -152,7 +152,7 @@
     input.type = step === "days" ? "number" : "text";
     input.min = "1"; input.max = "365";
     input.placeholder = typing ? placeholder
-      : step === "result" ? "Done. Use Start over to check something else" : "Answer with the buttons above";
+      : step === "result" ? "Check complete" : "Use the buttons above";
     input.value = "";
     hideSuggestions();
     $("tray").hidden = step !== "symptoms";
@@ -367,13 +367,13 @@
     const card = el("article", `slip ${r.level}`);
     card.append(
       el("span", "verdict", LEVEL_TEXT[r.level]),
-      el("h3", null, `Most likely: ${r.conditions[0].name}`),
+      el("h2", null, `Most likely: ${r.conditions[0].name}`),
       el("p", "why", `${r.advice} Based on ${r.symptoms.length} symptom${r.symptoms.length === 1 ? "" : "s"} over ${daysText(r.days)}.`),
     );
     r.conditions.forEach((c) => {
       const sec = el("section", "cond");
       const head = el("div", "cond-head");
-      head.append(el("h4", null, c.name), el("span", "cond-pct", `${pct(c.probability)} match`));
+      head.append(el("h3", null, c.name), el("span", "cond-pct", `${pct(c.probability)} match`));
       const meter = el("div", "cond-meter");
       const fill = el("span");
       fill.style.width = `${Math.max(c.probability * 100, 1.5)}%`;

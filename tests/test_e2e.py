@@ -85,7 +85,7 @@ class MidiBrowserTest(unittest.TestCase):
                 break
             yes.first.click()
         expect(slip).to_be_visible()
-        expect(slip.locator("h3")).to_contain_text("Most likely:")
+        expect(slip.locator("h2")).to_contain_text("Most likely:")
         expect(slip.get_by_role("button", name="Save as PDF")).to_be_visible()
         expect(p.locator("#ranking .bar")).not_to_have_count(0)
 
