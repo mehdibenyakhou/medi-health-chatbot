@@ -22,7 +22,7 @@
   </header>
 
   <!-- Welcome -->
-  <section class="welcome" id="welcome" aria-labelledby="welcome-title">
+  <main class="welcome" id="welcome" aria-labelledby="welcome-title">
     <div class="welcome-copy">
       <h1 id="welcome-title">How are you feeling today?</h1>
       <p class="lede">I'm Midi, your medical chatbot. Tell me your symptoms, answer a few yes-or-no questions, and I'll show what it might be and what to do next. It takes about two minutes.</p>
@@ -45,9 +45,10 @@
       <div class="tube"><span class="mercury"></span><span class="line"></span></div>
       <div class="bulb"></div>
     </div>
-  </section>
+  </main>
 
   <main class="desk" id="desk" hidden>
+    <h1 class="sr">Midi Medical Chatbot: symptom check</h1>
     <!-- Conversation -->
     <section class="sheet" aria-label="Conversation with Midi Medical Chatbot">
       <ol class="steps" id="steps" aria-label="Progress">
@@ -67,7 +68,7 @@
 
       <div class="suggest" id="suggestions" hidden></div>
 
-      <form class="composer" id="composer" autocomplete="off">
+      <form class="composer" id="composer" autocomplete="off" novalidate>
         <label class="sr" for="input">Your answer</label>
         <input id="input" type="text" placeholder="Type your name">
         <button class="mic" id="mic" type="button" aria-label="Speak your answer" hidden>
