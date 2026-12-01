@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Midi</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c4122f' d='M9 2h6v7h7v6h-7v7H9v-7H2V9h7z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="skip" href="#input">Skip to answer box</a>
+
+  <header class="top">
+    <div class="brand">
+      <svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>
+      <span>Midi</span>
+    </div>
+    <button class="restart" id="restart" type="button">Start over</button>
+  </header>
+
+  <!-- Welcome -->
+  <section class="welcome" id="welcome" aria-labelledby="welcome-title">
+    <div class="welcome-copy">
+      <h1 id="welcome-title">How are you feeling today?</h1>
+      <p class="lede">I'm Midi. Tell me your symptoms, answer a few yes-or-no questions, and I'll show what it might be and what to do next. It takes about two minutes.</p>
+      <button class="start" id="start" type="button" autofocus>Start check</button>
+      <p class="fine">Covers {{ symptom_count }} symptoms and {{ condition_count }} conditions. Midi gives an estimate, not a diagnosis.</p>
+
+      <div class="history" id="history" hidden>
+        <h2>Your recent checks</h2>
+        <ul id="history-list"></ul>
+        <button class="link" id="history-clear" type="button">Clear history</button>
+      </div>
+    </div>
+
+    <div class="thermo big" aria-hidden="true">
+      <div class="scale">
+        <span style="bottom:100%">26</span>
+        <span class="threshold-label" style="bottom:50%">13<em>See a doctor</em></span>
+        <span style="bottom:0%">0</span>
+      </div>
+      <div class="tube"><span class="mercury"></span><span class="line"></span></div>
+      <div class="bulb"></div>
+    </div>
+  </section>
+
+  <main class="desk" id="desk" hidden>
+    <!-- Conversation -->
+    <section class="sheet" aria-label="Conversation with Midi">
+      <ol class="steps" id="steps" aria-label="Progress">
+        <li data-step="name"><b>1</b>Your name</li>
+        <li data-step="symptoms"><b>2</b>Symptoms</li>
+        <li data-step="days"><b>3</b>How long</li>
+        <li data-step="questions"><b>4</b>Questions</li>
+        <li data-step="result"><b>5</b>What to do</li>
+      </ol>
+
+      <div class="log" id="log" aria-live="polite"></div>
+
+      <div class="tray" id="tray" hidden>
+        <ul class="picked-list" id="picked" aria-label="Symptoms you added"></ul>
+        <button class="go" id="symptoms-done" type="button">Continue</button>
+      </div>
+
+      <div class="suggest" id="suggestions" hidden></div>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <label class="sr" for="input">Your answer</label>
+        <input id="input" type="text" placeholder="Type your name">
+        <button class="mic" id="mic" type="button" aria-label="Speak your answer" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg>
+        </button>
+        <button class="send" type="submit">Send</button>
+      </form>
+    </section>
+
+    <!-- Live chart -->
+    <aside class="chart" aria-label="Your chart">
+      <div class="thermo-wrap">
+        <div class="thermo" id="thermo" role="img" aria-label="Severity estimate 0 of 26">
+          <div class="scale" aria-hidden="true">
+            <span style="bottom:100%">26</span>
+            <span class="threshold-label" style="bottom:50%">13<em>See a doctor</em></span>
+            <span style="bottom:0%">0</span>
+          </div>
+          <div class="tube"><span class="mercury" id="mercury"></span><span class="line"></span></div>
+          <div class="bulb"></div>
+        </div>
+        <div class="readout" id="readout">
+          <strong id="score">0</strong>
+          <p id="score-note">Severity rises with each symptom you confirm and how long you've had it.</p>
+        </div>
+      </div>
+
+      <dl class="notes">
+        <div><dt>Name</dt><dd id="f-name" class="empty">Not given yet</dd></div>
+        <div><dt>Symptoms</dt><dd id="f-symptoms" class="empty">None yet</dd></div>
+        <div><dt>For</dt><dd id="f-days" class="empty">Not given yet</dd></div>
+      </dl>
+
+      <div class="likely" id="likely" hidden>
+        <h2>Most likely right now</h2>
+        <div class="bars" id="ranking"></div>
+      </div>
+
+      <p class="caution">Midi gives an estimate from a small dataset, not a diagnosis. If you feel very unwell, call a doctor or emergency services.</p>
+    </aside>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
