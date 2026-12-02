@@ -460,3 +460,135 @@ button, input { font: inherit; color: inherit; }
 @media (max-width: 560px) {
   .chart .threshold-label em { display: none; }  /* the score note explains 13 */
 }
+
+/* ══ App shell: one screen, no page scroll while chatting ═════════════════
+   The page itself never scrolls during a check; only the conversation does.
+   --app-h is the visible height (set from visualViewport in app.js, so the
+   phone keyboard and browser toolbars can't push the page up and down). */
+.top { padding-top: max(18px, env(safe-area-inset-top)); padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+@media (min-width: 900px) {
+  .welcome { min-height: calc(100vh - 92px); min-height: calc(100svh - 92px); }
+}
+@media (max-width: 899px) {
+  .top { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); padding-top: max(14px, env(safe-area-inset-top)); }
+  body.chatting .top { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+}
+
+body.chatting {
+  height: 100vh; height: 100dvh; height: var(--app-h, 100dvh);
+  overflow: hidden; display: flex; flex-direction: column;
+  overscroll-behavior: none;
+}
+body.chatting .top { flex: none; width: 100%; }
+body.chatting .desk {
+  flex: 1; min-height: 0; width: 100%;
+  grid-template-rows: minmax(0, 1fr); align-items: stretch;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+body.chatting .sheet { height: auto; min-height: 0; }
+.log { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.chart { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+body.chatting .chart { position: static; align-self: stretch; }
+.chart-head, .chart-btn, .scrim { display: none; }
+
+/* the suggestion row keeps a fixed height, so nothing moves while you type */
+.suggest { height: 50px; align-items: center; padding-top: 8px; padding-bottom: 0; scrollbar-width: none; }
+.suggest::-webkit-scrollbar { display: none; }
+.suggest:empty::before { content: "Matching symptoms appear here as you type."; color: var(--ink-soft); font-size: 14px; }
+
+/* side chart width adapts between tablet landscape and wide desktop */
+.desk { grid-template-columns: minmax(0, 1fr) clamp(300px, 30vw, 380px); }
+@media (min-width: 1600px) { .desk, .top { max-width: 1440px; } }
+
+/* short screens (laptops, landscape tablets): a smaller thermometer */
+@media (max-height: 860px) and (min-width: 900px) {
+  .chart { padding: 18px 20px; gap: 16px; }
+  .thermo { height: 210px; }
+  .readout strong { font-size: 56px; }
+  .notes > div { padding: 6px 0; }
+}
+
+/* ── under 900px (phones, tablet portrait): chat full screen, chart in a drawer ── */
+@media (max-width: 899px) {
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  body.chatting .desk { padding: 0 12px max(12px, env(safe-area-inset-bottom)); }
+  body.chatting .top { padding-bottom: 10px; }
+  .sheet { height: auto; }
+  body.chatting .chart-btn {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
+    border: 2px solid var(--ink); background: var(--sheet); border-radius: 10px;
+    padding: 4px 6px 4px 12px; font-weight: 700; font-size: 15px; cursor: pointer;
+  }
+  .chart-btn b {
+    min-width: 30px; padding: 2px 6px; border-radius: 7px; text-align: center;
+    background: var(--calm); color: var(--sheet); font-variant-numeric: tabular-nums;
+  }
+  .chart-btn.hot b { background: var(--mercury); }
+
+  .chart {
+    position: fixed !important; top: auto; left: 0; right: 0; bottom: 0; z-index: 20;
+    max-height: 88vh; max-height: calc(var(--app-h, 100dvh) - 48px);
+    border-radius: 22px 22px 0 0; padding: 14px 20px max(20px, env(safe-area-inset-bottom));
+    box-shadow: 0 -12px 40px -12px rgba(0, 0, 0, .35);
+    transform: translateY(105%); visibility: hidden;
+    transition: transform .35s var(--ease-out, ease), visibility 0s .35s;
+  }
+  body.chart-open .chart { transform: none; visibility: visible; transition: transform .35s var(--ease-out, ease); }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; }
+  .chart-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+  .chart-close {
+    width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--ink);
+    background: transparent; font-size: 24px; line-height: 1; cursor: pointer;
+  }
+  .scrim {
+    display: block; position: fixed; inset: 0; z-index: 19; background: rgba(8, 20, 18, .45);
+    opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s;
+  }
+  body.chart-open .scrim { opacity: 1; visibility: visible; transition: opacity .3s; }
+  .thermo-wrap { grid-template-columns: 120px 1fr; }
+  .thermo { height: 200px; margin-left: 30px; }
+  .desk:not([hidden]) .chart { animation: none; }
+}
+
+/* phones: tighter chrome so the conversation gets the room */
+@media (max-width: 560px) {
+  body.chatting .top { padding-top: max(10px, env(safe-area-inset-top)); gap: 10px; }
+  body.chatting .brand { font-size: 16px; min-width: 0; }
+  body.chatting .brand span { overflow: hidden; text-overflow: ellipsis; }
+  body.chatting .restart { padding: 6px 10px; font-size: 14px; min-height: 40px; }
+  .sheet { border-top-width: 6px; border-radius: 6px 6px 18px 18px; }
+  .steps { padding: 10px 14px; gap: 10px; }
+  .steps li:not(.active) span { display: none; }   /* numbers only, except the current step */
+  .log { padding: 16px 14px 10px; gap: 12px; }
+  .msg.bot { padding-left: 12px; }
+  .choices { padding-left: 0; gap: 8px; }
+  .tray, .suggest { padding-left: 14px; padding-right: 14px; }
+  .composer { padding: 10px 12px 12px; gap: 8px; }
+  .composer input { font-size: 17px; }   /* 16px+ stops iOS zooming into the field */
+  .send { padding: 0 16px; }
+  .slip { padding: 24px 16px 18px; }
+}
+
+/* landscape phones and other very short screens */
+@media (max-height: 520px) {
+  body.chatting .top { padding-top: 6px; padding-bottom: 6px; }
+  body.chatting .steps { display: none; }
+  .log { padding-top: 12px; }
+}
+
+/* touch screens: comfortable 44px targets */
+@media (pointer: coarse) {
+  .chip, .go, .send, .start, .mic { min-height: 44px; }
+  .chip { padding-top: 8px; padding-bottom: 8px; }
+  .mic { width: 48px; }
+  .remove { width: 32px; height: 32px; }
+}
+
+/* the drawer stays instant under reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .chart, .scrim { transition: none !important; }
+}
+@media print {
+  body.chatting { height: auto; overflow: visible; display: block; }
+  .chart-btn, .scrim { display: none !important; }
+}

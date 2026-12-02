@@ -9,6 +9,44 @@
 
   let state, searchTimer, searchSeq = 0;
 
+  // ── fit the screen ────────────────────────────────────
+  // While chatting the page is one fixed screen. Its height follows the visible
+  // viewport, so phone keyboards and browser toolbars don't push it up and down.
+  const vv = window.visualViewport;
+  function fitScreen() {
+    const h = vv ? vv.height : window.innerHeight;
+    document.documentElement.style.setProperty("--app-h", `${Math.round(h)}px`);
+    if (document.body.classList.contains("chatting") && (window.scrollY || (vv && vv.offsetTop))) window.scrollTo(0, 0);
+    requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  }
+  (vv || window).addEventListener("resize", fitScreen);
+  if (vv) vv.addEventListener("scroll", () => { if (document.body.classList.contains("chatting") && window.scrollY) window.scrollTo(0, 0); });
+  fitScreen();
+
+  // On touch screens, only bring the keyboard back if the person was typing,
+  // so it doesn't open and close by itself at every step.
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  let typingNow = false;
+  input.addEventListener("focus", () => { typingNow = true; });
+  function focusInput() {
+    if (touch && !typingNow) return;
+    input.focus({ preventScroll: true });
+  }
+
+  // ── chart drawer (phones and tablets in portrait) ─────
+  const chartBtn = $("chart-toggle");
+  function setChart(open) {
+    document.body.classList.toggle("chart-open", open);
+    chartBtn.setAttribute("aria-expanded", String(open));
+    if (open) $("chart-close").focus({ preventScroll: true });
+    else if (document.activeElement && $("chart").contains(document.activeElement)) chartBtn.focus({ preventScroll: true });
+  }
+  chartBtn.addEventListener("click", () => setChart(!document.body.classList.contains("chart-open")));
+  $("chart-close").addEventListener("click", () => setChart(false));
+  $("scrim").addEventListener("click", () => setChart(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("chart-open")) setChart(false); });
+  window.matchMedia("(min-width: 900px)").addEventListener("change", (m) => { if (m.matches) setChart(false); });
+
   // ── helpers ───────────────────────────────────────────
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -93,7 +131,8 @@
   function setThermometer(score) {
     const hot = score > THRESHOLD;
     $("mercury").style.height = `calc(${Math.min(score / SCALE_MAX, 1) * 100}% + 6px)`;
-    ["mercury", "thermo", "readout"].forEach((id) => $(id).classList.toggle("hot", hot));
+    ["mercury", "thermo", "readout", "chart-toggle"].forEach((id) => $(id).classList.toggle("hot", hot));
+    $("chart-score").textContent = fmt(score);
     countTo(score);
     $("thermo").setAttribute("aria-label", `Severity estimate ${fmt(score)} of ${SCALE_MAX}`);
   }
@@ -149,6 +188,7 @@
       b.addEventListener("click", () => {
         row.querySelectorAll("button").forEach((x) => { x.disabled = true; });
         b.classList.add("picked");
+        typingNow = false;
         onPick(it);
       });
       row.append(b);
@@ -187,11 +227,17 @@
     input.value = "";
     hideSuggestions();
     $("tray").hidden = step !== "symptoms";
-    if (typing) input.focus();
+    if (typing) focusInput();
   }
 
   const busy = () => { input.disabled = sendBtn.disabled = mic.disabled = true; };
-  function hideSuggestions() { suggestions.hidden = true; suggestions.textContent = ""; state && (state.suggested = []); }
+  // During the symptoms step the suggestion row keeps its place even when empty,
+  // so the chat above doesn't jump up and down while you type.
+  function hideSuggestions() {
+    suggestions.textContent = "";
+    suggestions.hidden = !(state && state.step === "symptoms");
+    state && (state.suggested = []);
+  }
 
   function showSuggestions(list) {
     state.suggested = list;
@@ -202,7 +248,7 @@
       b.addEventListener("click", () => addSymptom(s));
       suggestions.append(b);
     });
-    suggestions.hidden = list.length === 0;
+    suggestions.hidden = false;
   }
 
   // Search results are cached per query, so retyping or deleting letters costs no request.
@@ -244,7 +290,7 @@
       x.setAttribute("aria-label", `Remove ${s.label}`);
       x.addEventListener("click", () => {
         state.yes = state.yes.filter((y) => y.id !== s.id);
-        renderTray(); refreshSymptomsNote(); input.focus();
+        renderTray(); refreshSymptomsNote(); focusInput();
       });
       li.append(x);
       ul.append(li);
@@ -259,11 +305,12 @@
     input.value = "";
     hideSuggestions();
     renderTray(); refreshSymptomsNote();
-    input.focus();
+    focusInput();
   }
 
   $("symptoms-done").addEventListener("click", async () => {
     if (state.step !== "symptoms" || !state.yes.length) return;
+    typingNow = false;
     userSays(state.yes.map((s) => cap(s.label)).join(", "));
     busy(); $("tray").hidden = true; hideSuggestions();
     await warnRedFlags(state.yes.filter((s) => s.red_flag));
@@ -325,7 +372,7 @@
         const said = ev.results[0][0].transcript.trim().replace(/[.?!]$/, "");
         input.value = state.step === "days" ? (said.match(/\d+/) || [""])[0] : said;
         input.dispatchEvent(new Event("input"));
-        input.focus();
+        input.focus({ preventScroll: true });
       };
       rec.onend = () => { rec = null; mic.classList.remove("listening"); mic.setAttribute("aria-label", "Speak your answer"); };
       rec.onerror = rec.onend;
@@ -449,6 +496,7 @@
       suggested: [], warned: new Set(),
     };
     log.textContent = "";
+    setChart(false);
     note("f-name", "", "Not given yet"); note("f-symptoms", "", "None yet"); note("f-days", "", "Not given yet");
     $("likely").hidden = true;
     $("ranking").textContent = "";
@@ -464,10 +512,15 @@
   function openChat() {
     $("welcome").hidden = true;
     $("desk").hidden = false;
+    document.body.classList.add("chatting");
+    window.scrollTo(0, 0);
+    fitScreen();
     start();
   }
 
   $("start").addEventListener("click", openChat);
+  // focus Start without scrolling the page down to it on short screens
+  if (!touch) $("start").focus({ preventScroll: true });
   $("restart").addEventListener("click", () => ($("welcome").hidden ? start() : openChat()));
   renderHistory();
 })();

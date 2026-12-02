@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Midi Medical Chatbot</title>
   <meta name="description" content="Midi Medical Chatbot: describe your symptoms, answer a few yes-or-no questions, and get a likely cause and what to do next.">
   <meta name="theme-color" content="#cfe3da" media="(prefers-color-scheme: light)">
@@ -24,6 +24,9 @@
       <svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>
       <span>Midi Medical Chatbot</span>
     </div>
+    <button class="chart-btn" id="chart-toggle" type="button" aria-controls="chart" aria-expanded="false">
+      <span>Chart</span><b id="chart-score">0</b>
+    </button>
     <button class="restart" id="restart" type="button">Start over</button>
   </header>
 
@@ -32,7 +35,7 @@
     <div class="welcome-copy">
       <h1 id="welcome-title">How are you feeling today?</h1>
       <p class="lede">I'm Midi, your medical chatbot. Tell me your symptoms, answer a few yes-or-no questions, and I'll show what it might be and what to do next. It takes about two minutes.</p>
-      <button class="start" id="start" type="button" autofocus>Start check</button>
+      <button class="start" id="start" type="button">Start check</button>
       <p class="fine">Covers {{ symptom_count }} symptoms and {{ condition_count }} conditions. Midi gives an estimate, not a diagnosis.</p>
 
       <div class="history" id="history" hidden>
@@ -58,11 +61,11 @@
     <!-- Conversation -->
     <section class="sheet" aria-label="Conversation with Midi Medical Chatbot">
       <ol class="steps" id="steps" aria-label="Progress">
-        <li data-step="name"><b>1</b>Your name</li>
-        <li data-step="symptoms"><b>2</b>Symptoms</li>
-        <li data-step="days"><b>3</b>How long</li>
-        <li data-step="questions"><b>4</b>Questions</li>
-        <li data-step="result"><b>5</b>What to do</li>
+        <li data-step="name"><b>1</b><span>Your name</span></li>
+        <li data-step="symptoms"><b>2</b><span>Symptoms</span></li>
+        <li data-step="days"><b>3</b><span>How long</span></li>
+        <li data-step="questions"><b>4</b><span>Questions</span></li>
+        <li data-step="result"><b>5</b><span>What to do</span></li>
       </ol>
 
       <div class="log" id="log" aria-live="polite"></div>
@@ -85,7 +88,12 @@
     </section>
 
     <!-- Live chart -->
-    <aside class="chart" aria-label="Your chart">
+    <div class="scrim" id="scrim"></div>
+    <aside class="chart" id="chart" aria-label="Your chart">
+      <div class="chart-head">
+        <h2>Your chart</h2>
+        <button class="chart-close" id="chart-close" type="button" aria-label="Close chart">×</button>
+      </div>
       <div class="thermo-wrap">
         <div class="thermo" id="thermo" role="img" aria-label="Severity estimate 0 of 26">
           <div class="scale" aria-hidden="true">
