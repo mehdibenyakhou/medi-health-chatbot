@@ -76,7 +76,7 @@ python -m unittest tests.test_e2e -v
 app.py              Web server and API
 engine.py           Midi's engine (Bayesian interview)
 templates/          The page
-static/             Styles and browser code
+public/static/      Styles and browser code (served by the CDN on Vercel)
 tests/              Engine and browser tests
 Data/, MasterData/  Symptom and condition data
 legacy/chat_bot.py  The original terminal bot (needs pyttsx3), kept for reference
