@@ -29,7 +29,7 @@
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       } : undefined);
     } catch {
-      throw new Error("Midi can't reach its server. Check that app.py is running, then try again.");
+      throw new Error("Midi can't reach its server. Check your connection, then try again.");
     }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Midi's server returned an error. Try again.");
@@ -68,25 +68,56 @@
     d.classList.toggle("empty", !text);
   }
 
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+  let shownScore = 0, countFrame = 0;
+
+  // The number counts up or down alongside the mercury (same 1.1 s ease).
+  function countTo(target) {
+    const out = $("score");
+    cancelAnimationFrame(countFrame);
+    if (calm.matches || target === shownScore) { shownScore = target; out.textContent = fmt(target); return; }
+    const from = shownScore, t0 = performance.now(), dur = 1100;
+    const whole = Number.isInteger(from) && Number.isInteger(target);
+    out.classList.remove("bump"); void out.offsetWidth; out.classList.add("bump");
+    const tick = (now) => {
+      const k = Math.min((now - t0) / dur, 1);
+      const v = from + (target - from) * (1 - Math.pow(1 - k, 3));
+      out.textContent = k < 1 ? v.toFixed(whole ? 0 : 1) : fmt(target);
+      if (k < 1) countFrame = requestAnimationFrame(tick);
+    };
+    shownScore = target;
+    countFrame = requestAnimationFrame(tick);
+  }
+
   function setThermometer(score) {
     const hot = score > THRESHOLD;
     $("mercury").style.height = `calc(${Math.min(score / SCALE_MAX, 1) * 100}% + 6px)`;
     ["mercury", "thermo", "readout"].forEach((id) => $(id).classList.toggle("hot", hot));
-    $("score").textContent = Number.isInteger(score) ? score : score.toFixed(1);
-    $("thermo").setAttribute("aria-label", `Severity estimate ${$("score").textContent} of ${SCALE_MAX}`);
+    countTo(score);
+    $("thermo").setAttribute("aria-label", `Severity estimate ${fmt(score)} of ${SCALE_MAX}`);
   }
 
+  // Rows are reused between questions, so the bars slide to their new length.
   function renderRanking(list) {
     const box = $("ranking");
-    box.textContent = "";
+    while (box.children.length > list.length) box.lastChild.remove();
     list.forEach((c, i) => {
-      const row = el("div", "bar" + (i === 0 ? " lead" : ""));
-      const track = el("div", "bar-track");
-      const fill = el("span", "bar-fill");
-      fill.style.width = `${Math.max(c.probability * 100, 1.5)}%`;
-      track.append(fill);
-      row.append(el("span", "bar-label", c.name), el("span", "bar-val", pct(c.probability)), track);
-      box.append(row);
+      let row = box.children[i];
+      if (!row) {
+        row = el("div", "bar");
+        const track = el("div", "bar-track");
+        const fill = el("span", "bar-fill");
+        fill.style.width = "0%";
+        track.append(fill);
+        row.append(el("span", "bar-label"), el("span", "bar-val"), track);
+        box.append(row);
+        void fill.offsetWidth;  // start from 0 so the first width animates
+      }
+      row.classList.toggle("lead", i === 0);
+      row.querySelector(".bar-label").textContent = c.name;
+      row.querySelector(".bar-val").textContent = pct(c.probability);
+      row.querySelector(".bar-fill").style.width = `${Math.max(c.probability * 100, 1.5)}%`;
     });
     $("likely").hidden = list.length === 0;
   }
@@ -174,9 +205,17 @@
     suggestions.hidden = list.length === 0;
   }
 
+  // Search results are cached per query, so retyping or deleting letters costs no request.
+  const searchCache = new Map();
   async function searchSymptoms(q) {
-    const exclude = state.yes.map((s) => s.id).join(",");
-    return api(`/api/symptoms?q=${encodeURIComponent(q)}&exclude=${encodeURIComponent(exclude)}`);
+    const key = q.toLowerCase();
+    if (!searchCache.has(key)) {
+      const req = api(`/api/symptoms?q=${encodeURIComponent(q)}&limit=20`);
+      searchCache.set(key, req);
+      req.catch(() => searchCache.delete(key));
+    }
+    const chosen = new Set(state.yes.map((s) => s.id));
+    return (await searchCache.get(key)).filter((s) => !chosen.has(s.id)).slice(0, 10);
   }
 
   input.addEventListener("input", () => {
@@ -412,6 +451,7 @@
     log.textContent = "";
     note("f-name", "", "Not given yet"); note("f-symptoms", "", "None yet"); note("f-days", "", "Not given yet");
     $("likely").hidden = true;
+    $("ranking").textContent = "";
     $("score-note").textContent = "Severity rises with each symptom you confirm and how long you've had it.";
     setThermometer(0);
     setStep("name", "Type your name");

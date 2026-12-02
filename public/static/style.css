@@ -359,8 +359,96 @@ button, input { font: inherit; color: inherit; }
   .slip h2 { font-size: 23px; }
 }
 
+/* ── motion ──────────────────────────────────────────
+   Only transform and opacity move, so animations stay smooth on phones.
+   Everything here switches off under prefers-reduced-motion (below). */
+:root { --ease-out: cubic-bezier(.2, .9, .25, 1); --ease-spring: cubic-bezier(.34, 1.56, .64, 1); }
+
+/* chat appears: the desk rises in */
+.desk:not([hidden]) .sheet { animation: rise .6s var(--ease-out) both; }
+.desk:not([hidden]) .chart { animation: rise .6s .12s var(--ease-out) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.985); } }
+
+/* messages: Midi writes from the left, your answers pop in from the right */
+.msg.bot { animation: from-left .38s var(--ease-out) both; }
+.msg.user { animation: from-right .34s var(--ease-spring) both; transform-origin: right bottom; }
+@keyframes from-left { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes from-right { from { opacity: 0; transform: translateY(8px) scale(.92); } }
+.msg.bot.urgent { animation: from-left .38s var(--ease-out) both, nudge .5s .38s ease-in-out; }
+@keyframes nudge { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+
+/* typing dots bounce */
+.msg.typing i { animation: dot 1s infinite, hop 1s infinite ease-in-out; }
+.msg.typing i:nth-child(2) { animation-delay: .15s, .15s; }
+.msg.typing i:nth-child(3) { animation-delay: .3s, .3s; }
+@keyframes hop { 30% { transform: translateY(-5px); } 60% { transform: none; } }
+
+/* answer buttons arrive one after another */
+.choices .chip { animation: pop .34s var(--ease-spring) both; }
+.choices .chip:nth-child(2) { animation-delay: .05s; }
+.choices .chip:nth-child(3) { animation-delay: .1s; }
+.choices .chip:nth-child(4) { animation-delay: .15s; }
+.choices .chip:nth-child(5) { animation-delay: .2s; }
+.suggest .chip, .picked-list li { animation: pop .3s var(--ease-spring) both; }
+@keyframes pop { from { opacity: 0; transform: scale(.8); } }
+
+/* buttons feel physical: lift on hover, press on click */
+.chip, .go, .send, .start, .restart, .mic, .remove {
+  transition: transform .18s var(--ease-out), background-color .18s, border-color .18s, color .18s, box-shadow .18s;
+}
+.chip:not(:disabled):hover, .go:not(:disabled):hover, .start:hover { transform: translateY(-2px); }
+.start:hover { box-shadow: 0 10px 24px -10px var(--pen); }
+.chip:not(:disabled):active, .go:not(:disabled):active, .send:not(:disabled):active,
+.start:active, .restart:active, .mic:not(:disabled):active { transform: scale(.95); }
+.choices .chip.picked { animation: picked .3s var(--ease-spring); }
+@keyframes picked { 50% { transform: scale(1.08); } }
+
+/* listening mic breathes */
+.mic.listening { animation: breathe 1.2s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.08); } }
+
+/* progress: the current step pulses, finished steps fill in */
+.steps b { position: relative; transition: background-color .3s, border-color .3s, color .3s, transform .3s var(--ease-spring); }
+.steps li.active b { transform: scale(1.08); }
+.steps li.active b::after {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%;
+  border: 2px solid var(--ink); animation: ring 1.8s ease-out infinite;
+}
+@keyframes ring { from { opacity: .6; transform: scale(.85); } to { opacity: 0; transform: scale(1.5); } }
+
+/* side panel: likelihood bars slide, the bulb glows when it runs hot */
+.likely .bar-fill { transform-origin: left; }
+.likely:not([hidden]) { animation: rise .45s var(--ease-out) both; }
+.thermo.hot .bulb { animation: glow 1.6s ease-in-out infinite; }
+@keyframes glow { 50% { transform: scale(1.06); } }
+.readout strong.bump { animation: bump .5s var(--ease-spring); }
+@keyframes bump { 40% { transform: scale(1.08); } }
+
+/* the result slip prints out: card, then each part, then the meters fill */
+.slip { animation: print-out .6s var(--ease-out) both; transform-origin: top center; }
+@keyframes print-out { from { opacity: 0; transform: translateY(-10px) scaleY(.94); } }
+.slip > * { animation: arrive .5s var(--ease-out) both; }
+.slip > :nth-child(2) { animation-delay: .12s; }
+.slip > :nth-child(3) { animation-delay: .2s; }
+.slip > :nth-child(4) { animation-delay: .3s; }
+.slip > :nth-child(5) { animation-delay: .4s; }
+.slip > :nth-child(n+6) { animation-delay: .5s; }
+.slip .verdict { animation: pop .4s .1s var(--ease-spring) both; }
+.cond-meter span { transform-origin: left; animation: grow 1s .45s var(--ease-out) both; }
+@keyframes grow { from { transform: scaleX(0); } }
+.todo li { animation: arrive .4s var(--ease-out) both; }
+.todo li:nth-child(2) { animation-delay: .06s; }
+.todo li:nth-child(3) { animation-delay: .12s; }
+.todo li:nth-child(4) { animation-delay: .18s; }
+
+/* history rows on the welcome screen */
+.history:not([hidden]) { animation: arrive .6s .45s var(--ease-out) both; }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media print {
+  *, *::before, *::after { animation: none !important; }
 }
 
 /* narrow phones: keep the name on one line */

@@ -2,12 +2,36 @@
 
 Run:  python app.py   then open http://127.0.0.1:5000
 """
-from flask import Flask, jsonify, render_template, request
+import hashlib
+import os
+
+from flask import Flask, jsonify, render_template, request, url_for
 
 import engine
 
 # Static files live in public/static so Vercel can serve them from its CDN.
 app = Flask(__name__, static_folder="public/static", static_url_path="/static")
+
+
+def _asset_version():
+    """Changes on every deploy (or local edit), so browsers can cache files for a year."""
+    if os.environ.get("VERCEL_DEPLOYMENT_ID"):
+        return os.environ["VERCEL_DEPLOYMENT_ID"][-10:]
+    digest = hashlib.sha1()
+    for name in ("style.css", "app.js"):
+        path = os.path.join(app.static_folder, name)
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                digest.update(f.read())
+    return digest.hexdigest()[:10]
+
+
+ASSET_VERSION = _asset_version()
+
+
+@app.context_processor
+def _assets():
+    return {"asset": lambda name: url_for("static", filename=name, v=ASSET_VERSION)}
 
 
 def _answers_and_days():
@@ -36,7 +60,12 @@ def index():
 @app.get("/api/symptoms")
 def symptoms():
     exclude = [s for s in request.args.get("exclude", "").split(",") if s]
-    return jsonify(engine.search(request.args.get("q", ""), exclude))
+    limit = request.args.get("limit", "10")
+    limit = min(int(limit), 20) if limit.isdigit() and int(limit) > 0 else 10
+    res = jsonify(engine.search(request.args.get("q", ""), exclude, limit))
+    # The symptom list only changes with a new deploy, so browsers and the CDN may keep answers.
+    res.headers["Cache-Control"] = "public, max-age=3600, s-maxage=86400"
+    return res
 
 
 @app.post("/api/next")
