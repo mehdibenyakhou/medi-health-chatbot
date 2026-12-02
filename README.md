@@ -88,6 +88,3 @@ legacy/chat_bot.py  The original terminal bot (needs pyttsx3), kept for referenc
 - A larger, newer medical dataset
 - Booking an appointment from the result
 
-## Acknowledgements
-
-Midi started from the open-source *healthcare-chatbot* project on GitHub, a terminal chatbot built with scikit-learn, whose author invited others to take it further. Midi replaces its core with a new engine and adds a web interface and the features listed above. The symptom and condition data comes from that project.
