@@ -2,6 +2,8 @@
 
 Midi Medical Chatbot (Midi for short) is a symptom-check chatbot. You tell Midi how you feel, answer a few yes-or-no questions, and Midi shows which conditions match best, how serious it looks, and what to do next.
 
+**Try it live:** https://midi-medical-chatbot.vercel.app
+
 **Owner and maintainer:** benyakhou22. Midi's design, engine, features and roadmap are mine.
 
 > Midi gives an estimate from a small public dataset. It is not a medical diagnosis. If you feel very unwell, call a doctor or emergency services.
@@ -53,6 +55,10 @@ python app.py
 ```
 
 Then open http://127.0.0.1:5000.
+
+## Hosting
+
+Midi runs on Vercel as a Flask app (`vercel.json`). Every push to `main` deploys to https://midi-medical-chatbot.vercel.app automatically.
 
 ## Run the tests
 
