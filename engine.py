@@ -3,7 +3,7 @@
 How it works
 ------------
 * Each condition gets a probability for every symptom (Bernoulli naive Bayes,
-  fitted on Data/Training.csv).
+  fitted on Data/Training.csv with plain numpy, so the app stays small).
 * Every answer is one of three states: yes, no, or not asked / not sure.
   Only real answers move the probabilities, so a question we never asked
   doesn't count against a condition.
@@ -21,8 +21,6 @@ import os
 from dataclasses import dataclass, field
 
 import numpy as np
-import pandas as pd
-from sklearn.naive_bayes import BernoulliNB
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -47,22 +45,37 @@ def pretty(symptom: str) -> str:
 
 
 # ------------------------------------------------------------------ model ---
-_train = pd.read_csv(_path("Data", "Training.csv"))
-_test = pd.read_csv(_path("Data", "Testing.csv"))
-SYMPTOMS: list[str] = [c.strip() for c in _train.columns[:-1]]
-_train.columns = SYMPTOMS + ["prognosis"]
-_test = _test[_test.columns[: len(SYMPTOMS) + 1]]
-_test.columns = SYMPTOMS + ["prognosis"]
+def _load(name):
+    """Return (symptom names, 0/1 matrix, labels) from a data CSV."""
+    with open(_path("Data", name), newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    header = [h.strip() for h in rows[0]]
+    n = header.index("prognosis")
+    body = [r for r in rows[1:] if len(r) > n and r[n].strip()]
+    X = np.array([[1 if float(v or 0) > 0 else 0 for v in r[:n]] for r in body], dtype=np.int8)
+    y = np.array([r[n].strip() for r in body])
+    return header[:n], X, y
 
-_nb = BernoulliNB(alpha=1.0).fit(_train[SYMPTOMS].values, _train["prognosis"].str.strip())
-CONDITIONS: list[str] = list(_nb.classes_)
-_LOG_PRIOR = _nb.class_log_prior_                       # (C,)
-_P = np.exp(_nb.feature_log_prob_)                      # (C, S): P(symptom | condition)
+
+# Bernoulli naive Bayes with Laplace smoothing (alpha = 1), numpy only.
+SYMPTOMS, _X, _y = _load("Training.csv")
+_Xt_names, _Xt, _yt = _load("Testing.csv")
+CONDITIONS: list[str] = sorted(set(_y.tolist()))
+_counts = np.array([(_y == c).sum() for c in CONDITIONS], dtype=float)            # (C,)
+_LOG_PRIOR = np.log(_counts / _counts.sum())                                       # (C,)
+_P = np.array([(_X[_y == c].sum(axis=0) + 1.0) for c in CONDITIONS]) / (_counts[:, None] + 2.0)  # (C, S)
 _LOG_YES = np.log(_P)
 _LOG_NO = np.log1p(-_P)
 _INDEX = {s: i for i, s in enumerate(SYMPTOMS)}
 
-ACCURACY = float((_nb.predict(_test[SYMPTOMS].values) == _test["prognosis"].str.strip()).mean())
+
+def _predict(X: np.ndarray) -> np.ndarray:
+    scores = X @ _LOG_YES.T + (1 - X) @ _LOG_NO.T + _LOG_PRIOR
+    return np.array(CONDITIONS)[scores.argmax(axis=1)]
+
+
+_Xt = _Xt[:, [_Xt_names.index(s) for s in SYMPTOMS]]
+ACCURACY = float((_predict(_Xt) == _yt).mean())
 CONDITION_COUNT = len(CONDITIONS)
 
 

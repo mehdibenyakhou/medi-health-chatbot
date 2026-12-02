@@ -6,7 +6,8 @@ from flask import Flask, jsonify, render_template, request
 
 import engine
 
-app = Flask(__name__)
+# Static files live in public/static so Vercel can serve them from its CDN.
+app = Flask(__name__, static_folder="public/static", static_url_path="/static")
 
 
 def _answers_and_days():
