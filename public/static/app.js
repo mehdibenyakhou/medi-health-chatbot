@@ -16,11 +16,11 @@
   function fitScreen() {
     const h = vv ? vv.height : window.innerHeight;
     document.documentElement.style.setProperty("--app-h", `${Math.round(h)}px`);
-    if (document.body.classList.contains("chatting") && (window.scrollY || (vv && vv.offsetTop))) window.scrollTo(0, 0);
+    if (window.scrollY || (vv && vv.offsetTop)) window.scrollTo(0, 0);
     requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
   }
   (vv || window).addEventListener("resize", fitScreen);
-  if (vv) vv.addEventListener("scroll", () => { if (document.body.classList.contains("chatting") && window.scrollY) window.scrollTo(0, 0); });
+  if (vv) vv.addEventListener("scroll", () => { if (window.scrollY) window.scrollTo(0, 0); });
   fitScreen();
 
   // On touch screens, only bring the keyboard back if the person was typing,
