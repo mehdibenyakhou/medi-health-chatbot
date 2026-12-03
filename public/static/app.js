@@ -424,7 +424,7 @@
     });
   }
 
-  const LEVEL_TEXT = { urgent: "Get urgent care", doctor: "See a doctor", home: "Look after yourself at home" };
+  const LEVEL_TEXT = { urgent: "Get urgent care", doctor: "See a doctor", home: "Self-care may be enough" };
 
   async function finish() {
     let r;
@@ -439,7 +439,9 @@
     setThermometer(r.severity.score);
     $("score-note").textContent = r.severity.see_doctor
       ? "Above 13, the point where Midi recommends seeing a doctor."
-      : "Below 13. Home care should be enough unless things get worse.";
+      : r.level === "home"
+        ? "Below 13. Self-care may be enough, but see a doctor if things get worse."
+        : "Below 13, but your answers still point to something a doctor should check.";
     await botSays(`${state.name}, here is what your answers point to.`);
     log.append(slip(r));
     scroll();
