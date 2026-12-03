@@ -35,6 +35,27 @@ RED_FLAG_IDS = (
     "acute_liver_failure", "bloody_stool",
 )
 
+# Conditions that need emergency care whenever they appear in the result.
+EMERGENCY_CONDITIONS = frozenset({"Heart attack", "Paralysis (brain hemorrhage)"})
+
+# Conditions that are usually safe to look after at home first. Any other
+# condition in the result means a doctor should check, whatever the score.
+SELF_CARE_CONDITIONS = frozenset({
+    "(vertigo) Paroymsal  Positional Vertigo", "Acne", "Allergy", "Arthritis",
+    "Cervical spondylosis", "Chicken pox", "Common Cold", "Dimorphic hemmorhoids(piles)",
+    "Fungal infection", "GERD", "Gastroenteritis", "Migraine", "Osteoarthristis",
+    "Psoriasis", "Varicose veins",
+})
+
+ADVICE = {
+    "urgent": "Some of your symptoms or possible conditions need urgent care. "
+              "Call emergency services or go to the nearest emergency department now.",
+    "doctor": "Book an appointment with a doctor soon to find out what is causing this "
+              "and get the right treatment.",
+    "home": "This may be manageable at home. See a doctor if it gets worse, doesn't start "
+            "to improve within a few days, or you're worried.",
+}
+
 
 def _path(*parts):
     return os.path.join(BASE, *parts)
@@ -193,17 +214,22 @@ def next_step(ans: Answers, days: int, questions_asked: int) -> dict:
     }
 
 
+def care_level(conditions: list[str], red_flag: bool, see_doctor: bool) -> str:
+    """Most cautious level justified by the symptoms, the score or any listed condition."""
+    if red_flag or any(c in EMERGENCY_CONDITIONS for c in conditions):
+        return "urgent"
+    if see_doctor or any(c not in SELF_CARE_CONDITIONS for c in conditions):
+        return "doctor"
+    return "home"
+
+
 def result(ans: Answers, days: int) -> dict:
     post = posterior(ans)
     top = [c for c in ranking(post) if c["probability"] >= 0.05] or ranking(post, 1)
     sev = severity(ans, days)
     flags = [symptom_info(s) for s in ans.yes if s in RED_FLAGS]
-    if flags:
-        advice, level = "Some of your symptoms need urgent care. Call emergency services or go to the nearest emergency department now.", "urgent"
-    elif sev["see_doctor"]:
-        advice, level = "Book an appointment with a doctor soon.", "doctor"
-    else:
-        advice, level = "This looks manageable at home. See a doctor if it gets worse or doesn't improve.", "home"
+    level = care_level([c["name"] for c in top], bool(flags), sev["see_doctor"])
+    advice = ADVICE[level]
     return {
         "conditions": [
             {**c, "description": DESCRIPTIONS.get(c["name"], ""), "precautions": PRECAUTIONS.get(c["name"], [])}
