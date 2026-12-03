@@ -466,10 +466,21 @@ button, input { font: inherit; color: inherit; }
    --app-h is the visible height (set from visualViewport in app.js, so the
    phone keyboard and browser toolbars can't push the page up and down). */
 .top { padding-top: max(18px, env(safe-area-inset-top)); padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
-@media (min-width: 900px) {
-  .welcome { min-height: calc(100vh - 92px); min-height: calc(100svh - 92px); }
+/* The page never scrolls, on any screen: the body is one fixed app shell.
+   Only inner panels scroll (welcome copy on short screens, chat log, chart). */
+html, body { overflow: hidden; overscroll-behavior: none; }
+body {
+  height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); min-height: 0;
+  display: flex; flex-direction: column;
+}
+.top { flex: none; width: 100%; }
+.welcome {
+  flex: 1 1 auto; min-height: 0; width: calc(100% - 40px);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  margin-bottom: max(20px, env(safe-area-inset-bottom));
 }
 @media (max-width: 899px) {
+  .welcome { width: calc(100% - 32px); margin-bottom: max(16px, env(safe-area-inset-bottom)); }
   .top { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); padding-top: max(14px, env(safe-area-inset-top)); }
   body.chatting .top { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
 }
@@ -589,6 +600,6 @@ body.chatting .chart { position: static; align-self: stretch; }
   .chart, .scrim { transition: none !important; }
 }
 @media print {
-  body.chatting { height: auto; overflow: visible; display: block; }
+  html, body, body.chatting { height: auto; overflow: visible; display: block; }
   .chart-btn, .scrim { display: none !important; }
 }
